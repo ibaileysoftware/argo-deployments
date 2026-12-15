@@ -19,7 +19,26 @@ This package translates the [Monica Docker Compose install](https://my.monicahq.
    )
    ```
 
-4. Set `spec.source.repoURL` and `targetRevision` in [`argocd/monica.yaml`](argocd/monica.yaml) to point at your Git repository and branch. Push the files, make sure Argo CD can read the repository, and apply the Application to the cluster running Argo CD:
+4. Set `spec.source.repoURL` and `targetRevision` in [`argocd/monica.yaml`](argocd/monica.yaml) to point at your Git repository and branch, then push the files.
+
+   If the repository is private, give Argo CD read access. Create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) whose resource owner is the repository owner, limited to this one repository, with **Contents: Read-only**. Then register it on the cluster running Argo CD. The token is read from a hidden prompt, so it stays out of your shell history and out of Git:
+
+   ```sh
+   (
+     set -eu
+     printf 'GitHub token: '; read -rs token; echo
+     printf '%s' "$token" | kubectl -n argocd create secret generic repo-argo-deployments \
+       --from-literal=type=git \
+       --from-literal=url=https://github.com/ibaileysoftware/argo-deployments.git \
+       --from-literal=username=git \
+       --from-file=password=/dev/stdin
+     kubectl -n argocd label secret repo-argo-deployments argocd.argoproj.io/secret-type=repository
+   )
+   ```
+
+   The `url` must match `repoURL` exactly. When the token expires, replace the `password` value in the Secret.
+
+   Apply the Application:
 
    ```sh
    kubectl apply -f argocd/monica.yaml
