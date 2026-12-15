@@ -1,0 +1,12 @@
+version: 2
+
+updates:
+  - package-ecosystem: docker
+    directories:
+      - "/**"
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: mysql
+        versions:
+          - ">= 8.5"

@@ -1,0 +1,104 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: monica
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: monica
+      app.kubernetes.io/component: app
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: monica
+        app.kubernetes.io/component: app
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 1000
+        sysctls:
+          - name: net.ipv4.ip_unprivileged_port_start
+            value: "0"
+      containers:
+        - name: web
+          image: ghcr.io/monicahq/monica:main-apache@sha256:1dcfc7dd33f076290ea7c42a684fba34ccd1d2f97f806c6ffeadcfa73c1c628d
+          envFrom: &monica-env
+            - configMapRef:
+                name: monica-config
+          env: &monica-secrets
+            - name: APP_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: monica-secret
+                  key: APP_KEY
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: monica-secret
+                  key: DB_PASSWORD
+          ports:
+            - name: http
+              containerPort: 80
+          startupProbe:
+            httpGet:
+              path: /up
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /up
+              port: http
+          volumeMounts: &monica-storage
+            - name: storage
+              mountPath: /var/www/html/storage
+        - name: queue
+          image: ghcr.io/monicahq/monica:main-apache@sha256:1dcfc7dd33f076290ea7c42a684fba34ccd1d2f97f806c6ffeadcfa73c1c628d
+          envFrom: *monica-env
+          env: *monica-secrets
+          volumeMounts: *monica-storage
+          command: &wait-command ["/bin/sh", "-ec"]
+          args:
+            - &wait-for-web |
+              echo "Waiting for Monica web to finish setup"
+              for attempt in $(seq 1 60); do
+                if php -d default_socket_timeout=2 -r 'exit(@file_get_contents("http://127.0.0.1/up") === false ? 1 : 0);'; then
+                  exec "$1"
+                fi
+                sleep 5
+              done
+              echo "Monica web did not become ready; restarting $1" >&2
+              exit 1
+            - --
+            - queue.sh
+        - name: scheduler
+          image: ghcr.io/monicahq/monica:main-apache@sha256:1dcfc7dd33f076290ea7c42a684fba34ccd1d2f97f806c6ffeadcfa73c1c628d
+          envFrom: *monica-env
+          env: *monica-secrets
+          volumeMounts: *monica-storage
+          command: *wait-command
+          args:
+            - *wait-for-web
+            - --
+            - cron.sh
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: monica-storage
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: monica
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: monica
+    app.kubernetes.io/component: app
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
