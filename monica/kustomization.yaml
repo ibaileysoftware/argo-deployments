@@ -9,6 +9,7 @@ resources:
 configMapGenerator:
   - name: monica-config
     literals:
+      - APP_ENV=testing
       - MONICA_SELF_HOSTED=true
       - DB_CONNECTION=mysql
       - DB_HOST=monica-mysql
