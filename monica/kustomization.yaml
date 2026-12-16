@@ -9,8 +9,6 @@ resources:
 configMapGenerator:
   - name: monica-config
     literals:
-      - APP_URL=https://monica.example.com
-      - APP_TRUSTED_PROXIES=192.0.2.0/24
       - MONICA_SELF_HOSTED=true
       - DB_CONNECTION=mysql
       - DB_HOST=monica-mysql
