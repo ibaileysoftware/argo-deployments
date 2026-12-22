@@ -24,7 +24,7 @@ spec:
             value: "0"
       containers:
         - name: web
-          image: ghcr.io/monicahq/monica:main-apache@sha256:1dcfc7dd33f076290ea7c42a684fba34ccd1d2f97f806c6ffeadcfa73c1c628d
+          image: ghcr.io/monicahq/monica:main-apache@sha256:93bcf92b0a6b7817be7cf14c17e3c9e5ba885d5ee610891c20e5472903e25b5b
           envFrom: &monica-env
             - configMapRef:
                 name: monica-config
@@ -56,7 +56,7 @@ spec:
             - name: storage
               mountPath: /var/www/html/storage
         - name: queue
-          image: ghcr.io/monicahq/monica:main-apache@sha256:1dcfc7dd33f076290ea7c42a684fba34ccd1d2f97f806c6ffeadcfa73c1c628d
+          image: ghcr.io/monicahq/monica:main-apache@sha256:93bcf92b0a6b7817be7cf14c17e3c9e5ba885d5ee610891c20e5472903e25b5b
           envFrom: *monica-env
           env: *monica-secrets
           volumeMounts: *monica-storage
@@ -75,7 +75,7 @@ spec:
             - --
             - queue.sh
         - name: scheduler
-          image: ghcr.io/monicahq/monica:main-apache@sha256:1dcfc7dd33f076290ea7c42a684fba34ccd1d2f97f806c6ffeadcfa73c1c628d
+          image: ghcr.io/monicahq/monica:main-apache@sha256:93bcf92b0a6b7817be7cf14c17e3c9e5ba885d5ee610891c20e5472903e25b5b
           envFrom: *monica-env
           env: *monica-secrets
           volumeMounts: *monica-storage
